@@ -45,6 +45,16 @@ done
 : "${INSTALL_KIND_URL:="https://github.com/kubernetes-sigs/kind/releases/download/v${INSTALL_KIND_VERSION}/kind-$(get_os)-$(get_golang_arch)"}"
 : "${INSTALL_KIND_SUMS:="${INSTALL_KIND_URL}.sha256sum"}"
 
+# kubectx and kubens share their releases, named after uname.
+: "${INSTALL_KUBECTX_VERSION:="0.11.0"}"
+: "${INSTALL_KUBECTX_URL:="https://github.com/ahmetb/kubectx/releases/download/v${INSTALL_KUBECTX_VERSION}/kubectx_v${INSTALL_KUBECTX_VERSION}_$(get_os)_$(get_arch x86_64 x86_64 aarch64 arm64 armv7l armv7 armv6l armhf).tar.gz"}"
+: "${INSTALL_KUBENS_URL:="https://github.com/ahmetb/kubectx/releases/download/v${INSTALL_KUBECTX_VERSION}/kubens_v${INSTALL_KUBECTX_VERSION}_$(get_os)_$(get_arch x86_64 x86_64 aarch64 arm64 armv7l armv7 armv6l armhf).tar.gz"}"
+: "${INSTALL_KUBECTX_SUMS:="https://github.com/ahmetb/kubectx/releases/download/v${INSTALL_KUBECTX_VERSION}/checksums.txt"}"
+
+: "${INSTALL_STERN_VERSION:="1.35.0"}"
+: "${INSTALL_STERN_URL:="https://github.com/stern/stern/releases/download/v${INSTALL_STERN_VERSION}/stern_${INSTALL_STERN_VERSION}_$(get_os)_$(get_golang_arch).tar.gz"}"
+: "${INSTALL_STERN_SUMS:="https://github.com/stern/stern/releases/download/v${INSTALL_STERN_VERSION}/checksums.txt"}"
+
 : "${INSTALL_KREW_VERSION:="0.5.0"}"
 : "${INSTALL_KREW_URL:="https://github.com/kubernetes-sigs/krew/releases/download/v${INSTALL_KREW_VERSION}/krew-$(get_os)_$(get_golang_arch).tar.gz"}"
 : "${INSTALL_KREW_SUMS:="${INSTALL_KREW_URL}.sha256"}"
@@ -84,6 +94,19 @@ verbose "Installed helm %s" "$("$bin" version --short)"
 debug "Installing kind in %s..." "$BINDIR"
 bin=$(internet_bin_installer "$INSTALL_KIND_URL" "$BINDIR" kind "$INSTALL_KIND_SUMS")
 verbose "Installed kind %s" "$("$bin" version)"
+
+# The last field is how to get the version, which differs between tools.
+for tool in \
+  "kubectx|$INSTALL_KUBECTX_URL|$INSTALL_KUBECTX_SUMS|--version" \
+  "kubens|$INSTALL_KUBENS_URL|$INSTALL_KUBECTX_SUMS|--version" \
+  "stern|$INSTALL_STERN_URL|$INSTALL_STERN_SUMS|--version"; do
+  IFS="|" read -r name url sums version <<EOF
+$tool
+EOF
+  debug "Installing %s in %s..." "$name" "$BINDIR"
+  bin=$(internet_bintgz_installer "$url" "$BINDIR" "$name" "$sums")
+  verbose "Installed %s %s" "$name" "$("$bin" "$version" 2>&1 | head -n 1)"
+done
 
 # krew fetches its plugin index with git: without the git feature, it would not
 # work.
