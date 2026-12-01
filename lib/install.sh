@@ -191,6 +191,11 @@ internet_bin_installer() {
     fi
     chmod a+rx "${2%/}/$_tgt_bin"
   fi
+  # When running as root, the binary would be owned by root: give it the owner
+  # and group of the target directory instead.
+  if [ "$(id -u)" = "0" ]; then
+    chown "$_own" "${2%/}/$_tgt_bin"
+  fi
 
   # Clean up and return the path to the target binary
   rm -f "$_tmp_bin"
