@@ -124,12 +124,14 @@ else
 
   # The shell profile only adds krew's bin to the PATH when it exists, so create
   # it for the user: plugins are then found within the session installing them.
+  # Honour KREW_ROOT as the profile does, e.g. when set with ENV in the image.
   if [ -n "${INSTALL_USER:-}" ]; then
     HM=$(home_dir "$INSTALL_USER")
     if [ -d "$HM" ]; then
-      make_owned_dir "${HM}/.krew" "$INSTALL_USER"
-      make_owned_dir "${HM}/.krew/bin" "$INSTALL_USER"
-      debug "Created %s for krew plugins" "${HM}/.krew/bin"
+      KROOT=${KREW_ROOT:-"${HM}/.krew"}
+      make_owned_dir "$KROOT" "$INSTALL_USER"
+      make_owned_dir "${KROOT}/bin" "$INSTALL_USER"
+      debug "Created %s for krew plugins" "${KROOT}/bin"
     fi
   fi
 fi
