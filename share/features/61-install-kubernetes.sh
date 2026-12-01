@@ -85,9 +85,26 @@ debug "Installing kind in %s..." "$BINDIR"
 bin=$(internet_bin_installer "$INSTALL_KIND_URL" "$BINDIR" kind "$INSTALL_KIND_SUMS")
 verbose "Installed kind %s" "$("$bin" version)"
 
-# krew installs as a kubectl plugin. Plugins go to the ~/.krew of each user,
-# once they have run kubectl krew update to fetch the plugin index.
-debug "Installing krew in %s..." "$BINDIR"
-sum=$(bare_checksum "$INSTALL_KREW_SUMS")
-bin=$(internet_bintgz_installer "$INSTALL_KREW_URL" "$BINDIR" kubectl-krew "$sum" 'krew-*')
-verbose "Installed krew %s as %s" "$INSTALL_KREW_VERSION" "$bin"
+# krew fetches its plugin index with git: without the git feature, it would not
+# work.
+if ! command_present git; then
+  warn "git not found, krew not installed. Select the git feature to get it."
+else
+  # krew installs as a kubectl plugin. Plugins go to the ~/.krew of each user,
+  # once they have run kubectl krew update to fetch the plugin index.
+  debug "Installing krew in %s..." "$BINDIR"
+  sum=$(bare_checksum "$INSTALL_KREW_SUMS")
+  bin=$(internet_bintgz_installer "$INSTALL_KREW_URL" "$BINDIR" kubectl-krew "$sum" 'krew-*')
+  verbose "Installed krew %s as %s" "$INSTALL_KREW_VERSION" "$bin"
+
+  # The shell profile only adds krew's bin to the PATH when it exists, so create
+  # it for the user: plugins are then found within the session installing them.
+  if [ -n "${INSTALL_USER:-}" ]; then
+    HM=$(home_dir "$INSTALL_USER")
+    if [ -d "$HM" ]; then
+      make_owned_dir "${HM}/.krew" "$INSTALL_USER"
+      make_owned_dir "${HM}/.krew/bin" "$INSTALL_USER"
+      debug "Created %s for krew plugins" "${HM}/.krew/bin"
+    fi
+  fi
+fi
