@@ -86,7 +86,7 @@ find_exec() {
 download() {
   [ -z "$1" ] && error "download: no url given"
   debug "Downloading %s" "$1"
-  ${INSTALL_OPTIMIZE:-} curl -fsSL "$1" --retry 5 --output "${2:-"-"}"
+  ${INSTALL_OPTIMIZE:-} curl -fsSL "$1" --retry 5 --retry-all-errors --output "${2:-"-"}"
 }
 
 
