@@ -25,12 +25,27 @@ done
 : "${INSTALL_VERBOSE:=0}"
 : "${INSTALL_LOG:=2}"
 : "${INSTALL_USER:="coder"}"
+: "${INSTALL_PREFIX:="/usr/local"}"
+: "${INSTALL_USER_PREFIX:="${HOME}/.local"}"
+: "${INSTALL_TARGET:="user"}"
 
 : "${INSTALL_DOCKER_URL:="https://get.docker.com"}"
 : "${INSTALL_DOCKER_RAW:="https://github.com/docker/docker-install/raw/refs/heads/master/install.sh"}"
 : "${INSTALL_DOCKER_SHA512:=""}"
 
+# lazydocker names its releases after uname, with a capitalised OS.
+: "${INSTALL_LAZYDOCKER_VERSION:="0.25.2"}"
+: "${INSTALL_LAZYDOCKER_URL:="https://github.com/jesseduffield/lazydocker/releases/download/v${INSTALL_LAZYDOCKER_VERSION}/lazydocker_${INSTALL_LAZYDOCKER_VERSION}_$(uname)_$(get_arch x86_64 x86_64 aarch64 arm64 armv7l armv7 armv6l armv6 i686 x86 i386 x86).tar.gz"}"
+: "${INSTALL_LAZYDOCKER_SUMS:="https://github.com/jesseduffield/lazydocker/releases/download/v${INSTALL_LAZYDOCKER_VERSION}/checksums.txt"}"
+
 log_init INSTALL
+
+
+# Decide target directory for the installations, based on the INSTALL_TARGET
+# preference.
+[ "$INSTALL_TARGET" = "user" ] \
+  && BINDIR="${INSTALL_USER_PREFIX}/bin" \
+  || BINDIR="${INSTALL_PREFIX}/bin"
 
 
 verbose "installing docker"
@@ -94,3 +109,7 @@ if [ -n "$INSTALL_USER" ]; then
 else
   warn "No user specified, docker will not be configured"
 fi
+
+debug "Installing lazydocker in %s..." "$BINDIR"
+bin=$(internet_bintgz_installer "$INSTALL_LAZYDOCKER_URL" "$BINDIR" lazydocker "$INSTALL_LAZYDOCKER_SUMS")
+verbose "Installed lazydocker %s" "$("$bin" --version | head -n 1)"
