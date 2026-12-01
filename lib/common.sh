@@ -82,11 +82,26 @@ find_exec() {
 
 
 # Download the URL passed as first argument to the file passed as second.
-# Defaults to stdout if no file.
+# Defaults to stdout if no file. curl cannot rewind stdout between retries, so
+# stdout downloads go through a temporary file, printed once complete.
 download() {
   [ -z "$1" ] && error "download: no url given"
   debug "Downloading %s" "$1"
-  ${INSTALL_OPTIMIZE:-} curl -fsSL "$1" --retry 5 --retry-all-errors --output "${2:-"-"}"
+  if [ -n "${2:-}" ] && [ "$2" != "-" ]; then
+    ${INSTALL_OPTIMIZE:-} curl -fsSL "$1" --retry 5 --retry-all-errors --output "$2"
+    return
+  fi
+  _dl_tmp=$(mktemp)
+  if ${INSTALL_OPTIMIZE:-} curl -fsSL "$1" --retry 5 --retry-all-errors --output "$_dl_tmp"; then
+    cat "$_dl_tmp"
+    rm -f "$_dl_tmp"
+    unset _dl_tmp
+  else
+    _dl_ret=$?
+    rm -f "$_dl_tmp"
+    unset _dl_tmp
+    return "$_dl_ret"
+  fi
 }
 
 
