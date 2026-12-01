@@ -48,8 +48,10 @@ done
 # kubectx and kubens share their releases, named after uname.
 : "${INSTALL_KUBECTX_VERSION:="0.11.0"}"
 : "${INSTALL_KUBECTX_URL:="https://github.com/ahmetb/kubectx/releases/download/v${INSTALL_KUBECTX_VERSION}/kubectx_v${INSTALL_KUBECTX_VERSION}_$(get_os)_$(get_arch x86_64 x86_64 aarch64 arm64 armv7l armv7 armv6l armhf).tar.gz"}"
-: "${INSTALL_KUBENS_URL:="https://github.com/ahmetb/kubectx/releases/download/v${INSTALL_KUBECTX_VERSION}/kubens_v${INSTALL_KUBECTX_VERSION}_$(get_os)_$(get_arch x86_64 x86_64 aarch64 arm64 armv7l armv7 armv6l armhf).tar.gz"}"
 : "${INSTALL_KUBECTX_SUMS:="https://github.com/ahmetb/kubectx/releases/download/v${INSTALL_KUBECTX_VERSION}/checksums.txt"}"
+: "${INSTALL_KUBENS_VERSION:="$INSTALL_KUBECTX_VERSION"}"
+: "${INSTALL_KUBENS_URL:="https://github.com/ahmetb/kubectx/releases/download/v${INSTALL_KUBENS_VERSION}/kubens_v${INSTALL_KUBENS_VERSION}_$(get_os)_$(get_arch x86_64 x86_64 aarch64 arm64 armv7l armv7 armv6l armhf).tar.gz"}"
+: "${INSTALL_KUBENS_SUMS:="https://github.com/ahmetb/kubectx/releases/download/v${INSTALL_KUBENS_VERSION}/checksums.txt"}"
 
 : "${INSTALL_STERN_VERSION:="1.35.0"}"
 : "${INSTALL_STERN_URL:="https://github.com/stern/stern/releases/download/v${INSTALL_STERN_VERSION}/stern_${INSTALL_STERN_VERSION}_$(get_os)_$(get_golang_arch).tar.gz"}"
@@ -98,7 +100,7 @@ verbose "Installed kind %s" "$("$bin" version)"
 # The last field is how to get the version, which differs between tools.
 for tool in \
   "kubectx|$INSTALL_KUBECTX_URL|$INSTALL_KUBECTX_SUMS|--version" \
-  "kubens|$INSTALL_KUBENS_URL|$INSTALL_KUBECTX_SUMS|--version" \
+  "kubens|$INSTALL_KUBENS_URL|$INSTALL_KUBENS_SUMS|--version" \
   "stern|$INSTALL_STERN_URL|$INSTALL_STERN_SUMS|--version"; do
   IFS="|" read -r name url sums version <<EOF
 $tool
