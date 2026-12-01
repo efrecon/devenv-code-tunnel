@@ -117,7 +117,7 @@ internet_script_installer() {
   _tmp_script=${2:-"$(basename "${1%%[?#]*}")"}
   [ -n "$_script_ext" ] && _tmp_script=${_tmp_script%."$_script_ext"}
   _tmp_script=$(mktemp_ext "$_tmp_script" "$_script_ext")
-  download "$1" "$_tmp_script"
+  download "$1" "$_tmp_script" || error "Cannot download %s" "$1"
   if [ -n "${3:-}" ]; then
     checksum "$_tmp_script" "$3" "$2"
   fi
@@ -159,7 +159,7 @@ internet_bin_installer() {
   _tgt_bin=${3:-"$(basename "$1")"}
   _ext=$(url_extension "$1")
   _tmp_bin=$(mktemp_ext "${_tgt_bin}" "$_ext")
-  download "$1" "$_tmp_bin"
+  download "$1" "$_tmp_bin" || error "Cannot download %s" "$1"
 
   # Verify checksum if provided
   if [ -n "${4:-}" ]; then
@@ -191,6 +191,11 @@ internet_bin_installer() {
     fi
     chmod a+rx "${2%/}/$_tgt_bin"
   fi
+  # When running as root, the binary would be owned by root: give it the owner
+  # and group of the target directory instead.
+  if [ "$(id -u)" = "0" ]; then
+    chown "$_own" "${2%/}/$_tgt_bin"
+  fi
 
   # Clean up and return the path to the target binary
   rm -f "$_tmp_bin"
@@ -210,7 +215,7 @@ internet_bintgz_installer() {
   # declare shortcuts for the arguments and download the file
   _tgt_bin=${3:-"$(basename "$1")"}
   _tmp_tgz=$(mktemp_ext "$(tgz_stem "$_tgt_bin")" tar.gz)
-  download "$1" "$_tmp_tgz"
+  download "$1" "$_tmp_tgz" || error "Cannot download %s" "$1"
 
   # Verify checksum if provided
   if [ -n "${4:-}" ]; then
@@ -263,7 +268,7 @@ internet_tgz_installer() {
   # declare shortcuts for the arguments and download the file
   _tgt=${3:-"$(basename "$1")"}
   _tmp_tgz=$(mktemp_ext "$(tgz_stem "$_tgt")" tar.gz)
-  download "$1" "$_tmp_tgz"
+  download "$1" "$_tmp_tgz" || error "Cannot download %s" "$1"
 
   # Verify checksum if provided
   if [ -n "${4:-}" ]; then
@@ -318,7 +323,7 @@ internet_deb_installer() {
   # declare shortcuts for the arguments and download the file
   _tgt=${3:-"$(basename "$1")"}
   _tmp_deb=$(mktemp_ext "${_tgt%.deb}" deb)
-  download "$1" "$_tmp_deb"
+  download "$1" "$_tmp_deb" || error "Cannot download %s" "$1"
 
   # Verify checksum if provided
   if [ -n "${4:-}" ]; then
