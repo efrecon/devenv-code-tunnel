@@ -27,7 +27,6 @@ done
 : "${INSTALL_PREFIX:="/usr/local"}"
 : "${INSTALL_USER_PREFIX:="${HOME}/.local"}"
 : "${INSTALL_TARGET:="user"}"
-: "${INSTALL_USER:="coder"}"
 
 : "${INSTALL_KUBECTL_VERSION:="1.37.3"}"
 : "${INSTALL_KUBECTL_URL:="https://dl.k8s.io/release/v${INSTALL_KUBECTL_VERSION}/bin/$(get_os)/$(get_golang_arch)/kubectl"}"
@@ -46,11 +45,9 @@ done
 : "${INSTALL_KIND_URL:="https://github.com/kubernetes-sigs/kind/releases/download/v${INSTALL_KIND_VERSION}/kind-$(get_os)-$(get_golang_arch)"}"
 : "${INSTALL_KIND_SUMS:="${INSTALL_KIND_URL}.sha256sum"}"
 
-# krew is per user, empty root means krew's default: ~/.krew of INSTALL_USER.
 : "${INSTALL_KREW_VERSION:="0.5.0"}"
 : "${INSTALL_KREW_URL:="https://github.com/kubernetes-sigs/krew/releases/download/v${INSTALL_KREW_VERSION}/krew-$(get_os)_$(get_golang_arch).tar.gz"}"
 : "${INSTALL_KREW_SUMS:="${INSTALL_KREW_URL}.sha256"}"
-: "${INSTALL_KREW_ROOT:=""}"
 
 log_init INSTALL
 
@@ -88,24 +85,9 @@ debug "Installing kind in %s..." "$BINDIR"
 bin=$(internet_bin_installer "$INSTALL_KIND_URL" "$BINDIR" kind "$INSTALL_KIND_SUMS")
 verbose "Installed kind %s" "$("$bin" version)"
 
-# The release only bootstraps krew, which then installs itself under the root of
-# the user, as plugins are per user. krew fetches its plugin index with git.
-if [ "$INSTALL_TARGET" != "user" ] || [ -z "$INSTALL_USER" ]; then
-  warn "krew is per user, not installed for target %s" "$INSTALL_TARGET"
-elif ! command_present git; then
-  warn "git command not found, krew not installed"
-else
-  USR=$(printf %s\\n "$INSTALL_USER" | cut -d: -f1)
-  [ -z "$INSTALL_KREW_ROOT" ] && INSTALL_KREW_ROOT="$(home_dir "$USR")/.krew"
-  debug "Installing krew in %s for %s..." "$INSTALL_KREW_ROOT" "$USR"
-  sum=$(bare_checksum "$INSTALL_KREW_SUMS")
-  # The bootstrap runs as the user, out of a directory that root may own.
-  tmpd=$(mktemp -d -t krew.XXXXXX)
-  chmod a+rx "$tmpd"
-  bin=$(internet_bintgz_installer "$INSTALL_KREW_URL" "$tmpd" krew "$sum" 'krew-*')
-  as_user "$USR" env KREW_ROOT="$INSTALL_KREW_ROOT" "$bin" install krew
-  rm -rf "$tmpd"
-  verbose "Installed krew %s" \
-    "$(as_user "$USR" env KREW_ROOT="$INSTALL_KREW_ROOT" "${INSTALL_KREW_ROOT}/bin/kubectl-krew" version |
-        grep GitTag)"
-fi
+# krew installs as a kubectl plugin. Plugins go to the ~/.krew of each user,
+# once they have run kubectl krew update to fetch the plugin index.
+debug "Installing krew in %s..." "$BINDIR"
+sum=$(bare_checksum "$INSTALL_KREW_SUMS")
+bin=$(internet_bintgz_installer "$INSTALL_KREW_URL" "$BINDIR" kubectl-krew "$sum" 'krew-*')
+verbose "Installed krew %s as %s" "$INSTALL_KREW_VERSION" "$bin"
